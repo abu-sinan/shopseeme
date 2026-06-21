@@ -108,17 +108,37 @@ export function VariantFormDialog({
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label htmlFor="stock">Stock</Label>
-              <Input id="stock" type="number" min={0} step={1} {...register("stock")} />
+              <Input
+                id="stock"
+                type="number"
+                min={0}
+                step={1}
+                {...register("stock", { valueAsNumber: true })}
+              />
               {errors.stock && <p className="text-sm text-red-600">{errors.stock.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="price">Price</Label>
-              <Input id="price" type="number" min={0} step={0.01} {...register("price")} />
+              <Input
+                id="price"
+                type="number"
+                min={0}
+                step={0.01}
+                {...register("price", { valueAsNumber: true })}
+              />
               {errors.price && <p className="text-sm text-red-600">{errors.price.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="salePrice">Sale price</Label>
-              <Input id="salePrice" type="number" min={0} step={0.01} {...register("salePrice")} />
+              <Input
+                id="salePrice"
+                type="number"
+                min={0}
+                step={0.01}
+                {...register("salePrice", {
+                  setValueAs: (value) => (value === "" ? undefined : Number(value)),
+                })}
+              />
               {errors.salePrice && (
                 <p className="text-sm text-red-600">{errors.salePrice.message}</p>
               )}

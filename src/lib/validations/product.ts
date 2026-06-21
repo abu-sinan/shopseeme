@@ -28,12 +28,18 @@ export const productVariantSchema = z
       .regex(/^#[0-9A-Fa-f]{6}$/, "Use a hex color like #1a1a1a")
       .optional()
       .or(z.literal("")),
-    stock: z.coerce.number().int("Must be a whole number").min(0, "Stock can't be negative"),
-    price: z.coerce.number().positive("Price must be greater than 0"),
-    salePrice: z.preprocess(
-      (val) => (val === "" || val === undefined || val === null ? undefined : val),
-      z.coerce.number().positive("Sale price must be greater than 0").optional()
-    ),
+    // Plain z.number(), not z.coerce.number() — coerce gives the schema a
+    // different "input" type (unknown) than "output" type (number), and
+    // zodResolver's Resolver<input, context, output> generic can't
+    // reconcile that against useForm<ProductVariantInput>'s single type
+    // parameter (which only sees the output type). That mismatch is
+    // exactly what broke the production build. With plain z.number(),
+    // input and output are identical, so the mismatch can't occur — the
+    // string→number conversion now happens at the register() call in
+    // variant-form-dialog.tsx instead (valueAsNumber / setValueAs).
+    stock: z.number().int("Must be a whole number").min(0, "Stock can't be negative"),
+    price: z.number().positive("Price must be greater than 0"),
+    salePrice: z.number().positive("Sale price must be greater than 0").optional(),
   })
   .refine((data) => data.salePrice === undefined || data.salePrice < data.price, {
     message: "Sale price must be less than the regular price",

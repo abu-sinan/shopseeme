@@ -720,6 +720,55 @@ Paste me any errors from these and I'll fix them directly — that's a
 much faster path to a genuinely verified codebase than me writing more
 unverified code on top of what's already here.
 
+---
+
+## Post-batch fix #2 — real Vercel build failure (TypeScript)
+
+The build was actually run. Dependencies installed, Next.js compiled
+successfully — and TypeScript's type-check failed on exactly one file:
+`src/components/admin/products/variant-form-dialog.tsx`.
+
+**Root cause**: `productVariantSchema` used `z.coerce.number()` (and
+`z.preprocess` for the optional `salePrice` field). Coerced/preprocessed
+Zod schemas have a different "input" type (`unknown`, since they accept
+anything before transforming it) than "output" type (`number`, after
+transforming). `zodResolver`'s `Resolver<input, context, output>` type
+carries that distinction through — but `useForm<ProductVariantInput>`
+only had one type parameter, pointing at the output type, so TypeScript
+couldn't reconcile the resolver's `unknown`-typed input against the
+form's `number`-typed field. This is a well-known category of issue with
+`zodResolver` + `z.coerce`/`z.preprocess`, and it's exactly the kind of
+thing that only shows up under a real type-check — every other check I
+ran throughout this build (brace/paren balance, import/export
+cross-referencing) is blind to it.
+
+**Fix, applied at the root rather than patched around**: removed
+`z.coerce`/`z.preprocess` from the schema entirely in favor of plain
+`z.number()` / `z.number().optional()` — making the schema's input and
+output types identical, which makes the mismatch structurally
+impossible rather than papered over. The string→number conversion that
+used to happen in Zod now happens at the `register()` call instead:
+`valueAsNumber: true` for the required `stock`/`price` fields (native
+`<input type="number">` parsing), and a `setValueAs` callback for the
+optional `salePrice` field specifically, since `valueAsNumber` alone
+gives `NaN` (not `undefined`) when a number input is cleared, which
+wouldn't satisfy `.optional()`.
+
+I checked every other Zod schema and `useForm<T>()` call in the
+codebase (8 total) — `productVariantSchema` was the only one using
+`coerce`/`preprocess`, so this was a complete, scoped fix, not a
+first-of-many.
+
+**One honest caveat**: I can't fully confirm whether this was the
+*only* type error in the project, or just the first one the build
+reported before stopping — `next build`'s type-check output in the log
+showed exactly one error block, but I don't have certainty about
+whether it reports all errors in one pass or halts at the first.
+**Please re-run the build and paste the full output again** — if there's
+another error further in, I'd rather fix it now than have you discover
+it on a second deploy attempt.
+
+
 
 
 
