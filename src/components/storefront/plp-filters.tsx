@@ -1,0 +1,196 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+
+type Subcategory = { id: string; name: string; slug: string };
+
+export function PlpFilters({
+  subcategories,
+  availableSizes,
+  availableColors,
+}: {
+  subcategories: Subcategory[];
+  availableSizes: string[];
+  availableColors: string[];
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const selectedSubcategory = searchParams.get("subcategory");
+  const selectedSizes = searchParams.get("size")?.split(",").filter(Boolean) ?? [];
+  const selectedColors = searchParams.get("color")?.split(",").filter(Boolean) ?? [];
+  const sort = searchParams.get("sort") ?? "newest";
+
+  const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") ?? "");
+  const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") ?? "");
+
+  const pushParams = useCallback(
+    (updates: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === null || value === "") {
+          params.delete(key);
+        } else {
+          params.set(key, value);
+        }
+      }
+      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
+  function toggleListParam(key: "size" | "color", value: string, current: string[]) {
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    pushParams({ [key]: next.length ? next.join(",") : null });
+  }
+
+  function applyPriceRange() {
+    pushParams({ minPrice: minPrice || null, maxPrice: maxPrice || null });
+  }
+
+  const hasActiveFilters =
+    selectedSubcategory || selectedSizes.length || selectedColors.length || minPrice || maxPrice;
+
+  function clearAll() {
+    setMinPrice("");
+    setMaxPrice("");
+    router.push(pathname, { scroll: false });
+  }
+
+  return (
+    <aside className="space-y-8">
+      <div>
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-medium text-neutral-900">Sort by</span>
+        </div>
+        <Select value={sort} onValueChange={(value) => pushParams({ sort: value === "newest" ? null : value })}>
+          <SelectTrigger className="mt-2">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="newest">Newest</SelectItem>
+            <SelectItem value="price-asc">Price: Low to High</SelectItem>
+            <SelectItem value="price-desc">Price: High to Low</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {subcategories.length > 0 && (
+        <div>
+          <span className="text-sm font-medium text-neutral-900">Subcategory</span>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {subcategories.map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() =>
+                  pushParams({ subcategory: selectedSubcategory === sub.slug ? null : sub.slug })
+                }
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                  selectedSubcategory === sub.slug
+                    ? "border-neutral-900 bg-neutral-900 text-white"
+                    : "border-neutral-300 text-neutral-700 hover:border-neutral-900"
+                )}
+              >
+                {sub.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {availableSizes.length > 0 && (
+        <div>
+          <span className="text-sm font-medium text-neutral-900">Size</span>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {availableSizes.map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => toggleListParam("size", size, selectedSizes)}
+                className={cn(
+                  "min-w-9 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  selectedSizes.includes(size)
+                    ? "border-neutral-900 bg-neutral-900 text-white"
+                    : "border-neutral-300 text-neutral-700 hover:border-neutral-900"
+                )}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {availableColors.length > 0 && (
+        <div>
+          <span className="text-sm font-medium text-neutral-900">Color</span>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {availableColors.map((color) => (
+              <button
+                key={color}
+                type="button"
+                onClick={() => toggleListParam("color", color, selectedColors)}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                  selectedColors.includes(color)
+                    ? "border-neutral-900 bg-neutral-900 text-white"
+                    : "border-neutral-300 text-neutral-700 hover:border-neutral-900"
+                )}
+              >
+                {color}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <span className="text-sm font-medium text-neutral-900">Price</span>
+        <div className="mt-2 flex items-center gap-2">
+          <input
+            type="number"
+            min={0}
+            placeholder="Min"
+            value={minPrice}
+            onChange={(e) => setMinPrice(e.target.value)}
+            onBlur={applyPriceRange}
+            onKeyDown={(e) => e.key === "Enter" && applyPriceRange()}
+            className="w-full rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          />
+          <span className="text-neutral-400">–</span>
+          <input
+            type="number"
+            min={0}
+            placeholder="Max"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+            onBlur={applyPriceRange}
+            onKeyDown={(e) => e.key === "Enter" && applyPriceRange()}
+            className="w-full rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          />
+        </div>
+      </div>
+
+      {hasActiveFilters && (
+        <Button type="button" variant="outline" size="sm" onClick={clearAll} className="w-full">
+          <X className="mr-2 h-3.5 w-3.5" />
+          Clear filters
+        </Button>
+      )}
+    </aside>
+  );
+}

@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/*
+ * Tailwind v4 has no tailwind.config.js by default — design tokens are
+ * CSS variables defined here instead. `@theme inline` (not plain `@theme`)
+ * is required when a token references a variable set elsewhere (like the
+ * --font-inter custom property next/font attaches to <html> in
+ * src/app/layout.tsx) — see the Next.js Font docs for why `inline` matters
+ * here specifically.
+ */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-neutral-200;
+  }
+
+  body {
+    @apply bg-white text-neutral-900;
+  }
+
+  /* Keyboard-only focus rings — avoids the "focus ring on every mouse
+     click" look while still showing one for keyboard navigation. */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/* Thin, low-contrast scrollbar — premium feel matters most in places like
+   the cart drawer and admin tables where users see it constantly. */
+@layer base {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-neutral-300);
+    border-radius: 9999px;
+  }
+}
