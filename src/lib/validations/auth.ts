@@ -28,3 +28,12 @@ export const profileSchema = z.object({
 });
 
 export type ProfileInput = z.infer<typeof profileSchema>;
+
+export const otpSchema = z.object({
+  code: z
+    .string()
+    .length(6, "Enter the 6-digit code")
+    .regex(/^[0-9]+$/, "Code must be numbers only"),
+});
+
+export type OtpInput = z.infer<typeof otpSchema>;

@@ -53,7 +53,7 @@ export function CategoryFormDialog({
     formState: { errors },
   } = useForm<CategoryInput>({
     resolver: zodResolver(categorySchema),
-    defaultValues: { name: "", slug: "", code: "", description: "", image: "" },
+    defaultValues: { name: "", slug: "", code: "", sortOrder: 0, description: "", image: "" },
   });
 
   useEffect(() => {
@@ -62,6 +62,7 @@ export function CategoryFormDialog({
         name: category?.name ?? "",
         slug: category?.slug ?? "",
         code: category?.code ?? "",
+        sortOrder: category?.sortOrder ?? 0,
         description: category?.description ?? "",
         image: category?.image ?? "",
       });
@@ -138,6 +139,23 @@ export function CategoryFormDialog({
               exist without regenerating their SKUs.
             </p>
             {errors.code && <p className="text-sm text-red-600">{errors.code.message}</p>}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="sortOrder">Display order</Label>
+            <Input
+              id="sortOrder"
+              type="number"
+              step={1}
+              {...register("sortOrder", { valueAsNumber: true })}
+              placeholder="0"
+            />
+            <p className="text-xs text-neutral-500">
+              Controls order in the navbar, footer, and homepage — lower numbers show first.
+            </p>
+            {errors.sortOrder && (
+              <p className="text-sm text-red-600">{errors.sortOrder.message}</p>
+            )}
           </div>
 
           <div className="space-y-2">

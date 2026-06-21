@@ -39,6 +39,18 @@ function LoginForm() {
     setIsSubmitting(false);
 
     if (error) {
+      // requireEmailVerification (src/lib/auth.ts) blocks sign-in with a
+      // 403 for unverified accounts — route them to verify instead of
+      // just showing a dead-end error.
+      if (error.status === 403) {
+        toast.error("Please verify your email first");
+        await authClient.emailOtp.sendVerificationOtp({
+          email: data.email,
+          type: "email-verification",
+        });
+        router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
+        return;
+      }
       toast.error(error.message ?? "Invalid email or password");
       return;
     }

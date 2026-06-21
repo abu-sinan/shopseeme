@@ -37,9 +37,10 @@ export default function RegisterPage() {
       return;
     }
 
-    toast.success("Welcome to ShopSeeMe!");
-    router.push("/account");
-    router.refresh();
+    // emailVerification.sendOnSignUp (src/lib/auth.ts) already triggered
+    // the verification code email — no extra call needed here.
+    toast.success("Check your email for a verification code");
+    router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
   }
 
   return (

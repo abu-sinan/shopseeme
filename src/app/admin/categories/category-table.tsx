@@ -27,6 +27,7 @@ export function CategoryTable({ data }: { data: Category[] }) {
   const [isPending, startTransition] = useTransition();
 
   const columns: ColumnDef<Category>[] = [
+    { accessorKey: "sortOrder", header: "Order" },
     { accessorKey: "name", header: "Name" },
     { accessorKey: "slug", header: "Slug" },
     { accessorKey: "code", header: "Code" },

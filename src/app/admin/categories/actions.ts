@@ -35,11 +35,13 @@ export async function createCategory(input: unknown): Promise<ActionResult> {
     name: parsed.data.name,
     slug: parsed.data.slug,
     code: parsed.data.code,
+    sortOrder: parsed.data.sortOrder,
     description: parsed.data.description || null,
     image: parsed.data.image || null,
   });
 
   revalidatePath("/admin/categories");
+  revalidatePath("/");
   return { success: true };
 }
 
@@ -71,6 +73,7 @@ export async function updateCategory(id: string, input: unknown): Promise<Action
       name: parsed.data.name,
       slug: parsed.data.slug,
       code: parsed.data.code,
+      sortOrder: parsed.data.sortOrder,
       description: parsed.data.description || null,
       image: parsed.data.image || null,
       updatedAt: new Date(),
@@ -78,6 +81,7 @@ export async function updateCategory(id: string, input: unknown): Promise<Action
     .where(eq(categories.id, id));
 
   revalidatePath("/admin/categories");
+  revalidatePath("/");
   return { success: true };
 }
 

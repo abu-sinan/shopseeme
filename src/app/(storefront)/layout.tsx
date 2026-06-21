@@ -12,7 +12,7 @@ export default async function StorefrontLayout({
   const categoryRows = await db
     .select({ id: categories.id, name: categories.name, slug: categories.slug })
     .from(categories)
-    .orderBy(asc(categories.name));
+    .orderBy(asc(categories.sortOrder), asc(categories.name));
 
   return (
     <>

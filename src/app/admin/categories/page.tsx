@@ -4,7 +4,7 @@ import { categories } from "@/db/schema/catalog";
 import { CategoryTable } from "./category-table";
 
 export default async function CategoriesPage() {
-  const rows = await db.select().from(categories).orderBy(asc(categories.createdAt));
+  const rows = await db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name));
 
   return (
     <div className="space-y-6">

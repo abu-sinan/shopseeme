@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,6 +16,11 @@ export function Navbar({ categories }: { categories: NavCategory[] }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
 
+  // document doesn't exist during server rendering — the portal target
+  // can only be used once mounted in the browser.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   // Selector function (not the whole store) so this component only
   // re-renders when the cart's item count actually changes, not on every
   // unrelated cart mutation.
@@ -27,6 +33,48 @@ export function Navbar({ categories }: { categories: NavCategory[] }) {
     setSearchOpen(false);
     setQuery("");
   }
+
+  const mobileMenu = (
+    <AnimatePresence>
+      {mobileOpen && (
+        <>
+          <motion.div
+            className="fixed inset-0 z-[100] bg-black/40 lg:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setMobileOpen(false)}
+          />
+          <motion.div
+            className="fixed left-0 top-0 z-[110] h-dvh w-72 bg-white shadow-xl lg:hidden"
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            transition={{ type: "spring", stiffness: 320, damping: 32 }}
+          >
+            <div className="flex items-center justify-between border-b border-neutral-200 p-4">
+              <span className="text-lg font-semibold">ShopSeeMe</span>
+              <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <nav className="flex flex-col p-4">
+              {categories.map((category) => (
+                <Link
+                  key={category.id}
+                  href={`/${category.slug}`}
+                  className="border-b border-neutral-100 py-3 text-sm font-medium text-neutral-700"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {category.name}
+                </Link>
+              ))}
+            </nav>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
 
   return (
     <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
@@ -107,45 +155,11 @@ export function Navbar({ categories }: { categories: NavCategory[] }) {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {mobileOpen && (
-          <>
-            <motion.div
-              className="fixed inset-0 z-40 bg-black/40 lg:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMobileOpen(false)}
-            />
-            <motion.div
-              className="fixed left-0 top-0 z-50 h-full w-72 bg-white shadow-xl lg:hidden"
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 320, damping: 32 }}
-            >
-              <div className="flex items-center justify-between border-b border-neutral-200 p-4">
-                <span className="text-lg font-semibold">ShopSeeMe</span>
-                <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <nav className="flex flex-col p-4">
-                {categories.map((category) => (
-                  <Link
-                    key={category.id}
-                    href={`/${category.slug}`}
-                    className="border-b border-neutral-100 py-3 text-sm font-medium text-neutral-700"
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    {category.name}
-                  </Link>
-                ))}
-              </nav>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      {/* Portaled to document.body — escapes this header's own
+          backdrop-blur stacking context, which is what was causing the
+          drawer to render with a see-through background on some mobile
+          browsers. */}
+      {mounted && createPortal(mobileMenu, document.body)}
     </header>
   );
 }

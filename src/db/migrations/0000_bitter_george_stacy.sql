@@ -55,6 +55,7 @@ CREATE TABLE "categories" (
 	"name" varchar(100) NOT NULL,
 	"slug" varchar(100) NOT NULL,
 	"code" varchar(10) NOT NULL,
+	"sort_order" integer DEFAULT 0 NOT NULL,
 	"description" text,
 	"image" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

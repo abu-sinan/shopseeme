@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { emailOTP } from "better-auth/plugins";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { sendVerificationCodeEmail } from "@/lib/email";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -13,6 +15,19 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    requireEmailVerification: true,
+    // Explicitly false rather than relying on how autoSignIn and
+    // requireEmailVerification interact implicitly (this combination has
+    // had inconsistent behavior across Better Auth versions) — sign-up
+    // should never hand back a usable session before the email is
+    // verified. The session is created afterward instead, via
+    // emailVerification.autoSignInAfterVerification below.
+    autoSignIn: false,
+  },
+
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
   },
 
   session: {
@@ -47,9 +62,19 @@ export const auth = betterAuth({
   // inside a Server Action — without it, those calls can silently fail to
   // persist a Set-Cookie. src/lib/actions/orders.ts calls
   // auth.api.getSession() from within a Server Action, which is the one
-  // place in this app that needs this. Must stay LAST in this array if
-  // more plugins are added later (Better Auth's own requirement).
-  plugins: [nextCookies()],
+  // place in this app that needs this. Must stay LAST in this array.
+  plugins: [
+    emailOTP({
+      // Makes the standard email-verification flow above (sendOnSignUp,
+      // requireEmailVerification) use a numeric code instead of Better
+      // Auth's default magic-link URL.
+      overrideDefaultEmailVerification: true,
+      async sendVerificationOTP({ email, otp, type }) {
+        await sendVerificationCodeEmail({ email, otp, type });
+      },
+    }),
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

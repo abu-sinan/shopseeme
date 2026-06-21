@@ -768,6 +768,164 @@ whether it reports all errors in one pass or halts at the first.
 another error further in, I'd rather fix it now than have you discover
 it on a second deploy attempt.
 
+---
+
+## Post-batch fix #3 — mobile UX issues found on a real device
+
+Four issues reported from actual phone testing against the live
+deployment, all fixed:
+
+1. **Mobile nav drawer had a transparent background.** Root cause: the
+   drawer was rendered as a `position: fixed` descendant inside the
+   sticky header, which has `backdrop-blur` applied — on some mobile
+   Chrome/Android GPU compositors, `backdrop-filter` ancestors cause
+   `fixed` descendants to render incorrectly. Fixed by rendering the
+   drawer through a React Portal directly into `document.body`
+   (`src/components/storefront/navbar.tsx`), the same pattern the
+   existing `Dialog` component already used via Radix's `Portal` —
+   should have been consistent from the start. Also switched `h-full` to
+   `h-dvh` for more reliable mobile viewport height.
+2. **`/account` had no navbar at all.** It was built as a sibling route
+   to `(storefront)`, not nested inside it, back in Batch 1 — before the
+   storefront layout even existed — and never got moved in once it did.
+   Moved `src/app/account/*` → `src/app/(storefront)/account/*`. Route
+   groups don't affect the URL, so `/account` is still `/account`
+   everywhere it's linked — nothing else needed to change.
+3. **Category order was alphabetical, not the intended Men/Women/Kids/
+   Accessories/Sale.** Added an admin-configurable `sortOrder` column on
+   `categories` (same pattern as `product_images.sortOrder`) rather than
+   hardcoding the order — scales to categories added later. New "Display
+   order" field in the category edit dialog; Navbar, Footer, and homepage
+   category tiles all order by it now. Admin's own category-picker
+   dropdowns (creating a product/subcategory) deliberately stay
+   alphabetical — different use case, easier to scan a long list there.
+4. **Admin had no mobile navigation at all.** The sidebar was
+   `hidden ... md:flex` — entirely absent below tablet width, with no
+   fallback. Added a hamburger button + portal-based drawer
+   (`src/components/admin/admin-shell.tsx` holds the shared open/close
+   state between the header's button and the sidebar's drawer, since
+   they're siblings).
+
+### You have a live, already-seeded production database — migration steps
+
+```bash
+npm run db:generate   # picks up the new categories.sort_order column
+npm run db:migrate    # applies it to production — use production DIRECT_URL
+npm run db:seed       # re-running this is now safe and useful: it upserts
+                       # sortOrder onto your existing 5 categories without
+                       # touching anything else (name/code/description/image
+                       # are left alone on conflict — only sortOrder updates)
+```
+
+The `db:seed` re-run is what actually fixes the order on your *existing*
+categories — `db:migrate` alone only adds the column (defaulting every
+existing row to `0`, which would just look alphabetical again until
+seeded).
+
+### One caught-and-fixed mistake worth flagging
+
+While adding `sortOrder` to the category form, I initially wrote it as
+`z.coerce.number()` — the exact pattern that broke the Vercel build
+earlier in this project (see Post-batch fix #2 above). Caught it before
+it shipped and used the same root-cause fix: plain `z.number()` in the
+schema, with `valueAsNumber: true` on the `register()` call instead.
+
+---
+
+## Post-batch fix #4 — email verification by code (register + login)
+
+### Critical: this would have locked you out of your own admin account
+
+`requireEmailVerification: true` blocks sign-in for any account with
+`emailVerified = false` — and **your already-live admin account has
+that flag false**, since it was created before this feature existed and
+verification wasn't being checked at the time. Shipping this without a
+fix would have locked you out the moment it deployed.
+
+Fixed by changing `seedAdmin()` in `src/db/seed.ts` to *ensure*
+`role: "admin"` and `emailVerified: true` every time it runs — including
+when the admin already exists, not just on first creation. **Run
+`npm run db:seed` again after deploying this** to apply the fix to your
+existing account; the script is safe to re-run (it only touches
+role/verification status on an existing admin, nothing else).
+
+### What's new
+
+- **`emailOTP` plugin** (`src/lib/auth.ts`) with
+  `overrideDefaultEmailVerification: true` — this makes Better Auth's
+  *standard* verification flow (`sendOnSignUp`, `requireEmailVerification`)
+  use a 6-digit code instead of its default magic-link URL, rather than
+  building a separate parallel flow. Reuses the existing `verification`
+  table — no schema migration needed for this part.
+- **`src/lib/email.ts`** — Resend integration. Structured as a general
+  `sendEmail()` primitive underneath a specific
+  `sendVerificationCodeEmail()`, so the still-missing order-confirmation
+  emails (flagged as a gap back when this project's improvements were
+  first suggested) can reuse the same primitive later without rework.
+- **`/verify-email`** (`src/app/verify-email/page.tsx`) — new page,
+  code-entry form + resend-with-cooldown. Standalone like `/login` and
+  `/register` (no navbar), consistent with those existing auth pages.
+- **`autoSignIn` is now `false`** on `emailAndPassword` — explicit rather
+  than relying on how `autoSignIn` and `requireEmailVerification`
+  interact implicitly, which has documented inconsistent behavior across
+  Better Auth versions (see the GitHub issues referenced in the inline
+  comment). Sign-up no longer creates a session immediately —
+  `autoSignInAfterVerification: true` creates one once the code is
+  confirmed instead.
+
+### New environment variables required
+
+```
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=ShopSeeMe <onboarding@resend.dev>
+```
+
+Get the API key from resend.com after creating an account.
+`onboarding@resend.dev` works immediately for testing but only delivers
+to your own Resend account email — verify a real domain in the Resend
+dashboard before this needs to reach actual customers. **Set these in
+Vercel too**, not just locally — the build will fail without them
+(`src/lib/email.ts` throws immediately if either is missing).
+
+### The actual flow
+
+1. `/register` → submit → `sendOnSignUp` automatically emails a code, no
+   extra call needed → redirects to `/verify-email?email=...`
+2. Enter the code → `authClient.emailOtp.verifyEmail({ email, otp })` →
+   `autoSignInAfterVerification` should create a session → redirects to
+   `/account`
+3. If someone who never verified tries `/login` directly, sign-in fails
+   with a 403 — caught and redirected to `/verify-email` (with a fresh
+   code sent) instead of just showing a dead-end error
+
+### Existing customer accounts on your live database
+
+Any customer who registered *before* this shipped also has
+`emailVerified = false` and will be blocked from logging in until they
+either complete the verification flow (works automatically — `/login`
+now redirects unverified attempts there) or you manually mark their
+account verified via Drizzle Studio (`npm run db:studio` → `user` table
+→ toggle `email_verified`). For a freshly-launched store this is likely
+just your own test accounts, not real customers yet — worth confirming
+before this matters in practice.
+
+### One thing I'm moderately, not fully, confident about
+
+The 403 detection in `/login` (`error.status === 403`) is based on a
+Better Auth docs example using a different error-handling pattern
+(`onError` callback) than the one this codebase uses
+(destructured `{ error }`). I believe `.status` is present on the error
+object either way — Better Auth's client has a consistent error shape
+regardless of handling style — but I'm flagging the lower confidence
+here specifically. If it's wrong, the failure mode is graceful: the
+redirect to `/verify-email` just won't trigger, and the person sees a
+generic "Invalid email or password" toast instead of the more helpful
+verification-specific message. Worth testing this specific path (try
+logging in with an intentionally-unverified test account) before
+trusting it fully.
+
+
+
 
 
 

@@ -41,7 +41,7 @@ async function getBestSellers() {
 
 export default async function HomePage() {
   const [categoryRows, featuredProducts, newArrivals, bestSellers] = await Promise.all([
-    db.select().from(categories).orderBy(asc(categories.name)),
+    db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name)),
     db.query.products.findMany({
       where: and(eq(products.featured, true), eq(products.status, "published")),
       with: { images: true, variants: true },

@@ -34,6 +34,12 @@ export const categorySchema = z.object({
     .max(10, "Code must be 2-10 letters")
     .regex(/^[A-Z0-9]+$/, "Use uppercase letters and numbers only")
     .describe("Short uppercase code used in SKUs, e.g. MEN"),
+  // Plain z.number(), not z.coerce.number() — see the comment on
+  // productVariantSchema in src/lib/validations/product.ts for why:
+  // coerce gives the schema a different input/output type, which breaks
+  // zodResolver's generic signature against useForm<CategoryInput>. The
+  // string→number conversion happens at the register() call instead.
+  sortOrder: z.number().int("Must be a whole number"),
   description: z.string().max(500).optional().or(z.literal("")),
   image: z.string().max(2000).optional().or(z.literal("")),
 });

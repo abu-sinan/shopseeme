@@ -24,6 +24,11 @@ export const categories = pgTable(
     // auto-derived from the name — naive truncation collides (see the
     // subcategory code comment below for the case that proves it).
     code: varchar("code", { length: 10 }).notNull(),
+    // Controls display order in the navbar, footer, and homepage category
+    // tiles — lower shows first. Admin-editable rather than alphabetical,
+    // since "Men, Women, Kids, Accessories, Sale" is a deliberate business
+    // order, not alphabetical.
+    sortOrder: integer("sort_order").notNull().default(0),
     description: text("description"),
     image: text("image"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
