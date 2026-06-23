@@ -82,3 +82,102 @@ export async function sendVerificationCodeEmail({
 
   await sendEmail({ to: email, subject: copy.subject, html });
 }
+
+type OrderEmailItem = {
+  productName: string;
+  color: string | null;
+  size: string | null;
+  quantity: number;
+  subtotal: string;
+};
+
+function formatBDT(amount: string | number): string {
+  return `৳${Number(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function itemsListHtml(items: OrderEmailItem[]): string {
+  return items
+    .map(
+      (item) => `
+        <tr>
+          <td style="padding: 8px 0; font-size: 14px; color: #404040;">
+            ${item.productName} (${item.color ?? ""}/${item.size ?? ""}) × ${item.quantity}
+          </td>
+          <td style="padding: 8px 0; font-size: 14px; color: #171717; text-align: right; white-space: nowrap;">
+            ${formatBDT(item.subtotal)}
+          </td>
+        </tr>`
+    )
+    .join("");
+}
+
+/** Sent from placeOrder (src/lib/actions/orders.ts) right after an order is created. */
+export async function sendOrderConfirmationEmail({
+  email,
+  orderNumber,
+  items,
+  subtotal,
+  deliveryCharge,
+  total,
+  address,
+  city,
+}: {
+  email: string;
+  orderNumber: string;
+  items: OrderEmailItem[];
+  subtotal: string;
+  deliveryCharge: string;
+  total: string;
+  address: string;
+  city: string;
+}): Promise<void> {
+  const html = `
+    <div style="font-family: -apple-system, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px;">
+      <h1 style="font-size: 20px; font-weight: 600; color: #171717; margin: 0 0 4px;">Order confirmed</h1>
+      <p style="font-size: 13px; color: #a3a3a3; font-family: monospace; margin: 0 0 24px;">${orderNumber}</p>
+      <table style="width: 100%; border-collapse: collapse;">
+        ${itemsListHtml(items)}
+      </table>
+      <table style="width: 100%; border-collapse: collapse; margin-top: 16px; border-top: 1px solid #e5e5e5; padding-top: 12px;">
+        <tr><td style="padding: 4px 0; font-size: 13px; color: #737373;">Subtotal</td><td style="padding: 4px 0; font-size: 13px; color: #171717; text-align: right;">${formatBDT(subtotal)}</td></tr>
+        <tr><td style="padding: 4px 0; font-size: 13px; color: #737373;">Delivery</td><td style="padding: 4px 0; font-size: 13px; color: #171717; text-align: right;">${formatBDT(deliveryCharge)}</td></tr>
+        <tr><td style="padding: 8px 0 0; font-size: 14px; font-weight: 600; color: #171717; border-top: 1px solid #e5e5e5;">Total</td><td style="padding: 8px 0 0; font-size: 14px; font-weight: 600; color: #171717; text-align: right; border-top: 1px solid #e5e5e5;">${formatBDT(total)}</td></tr>
+      </table>
+      <p style="font-size: 13px; color: #737373; margin: 24px 0 0;">
+        Delivering to ${address}, ${city}. Cash on delivery — pay when it arrives.
+      </p>
+    </div>
+  `;
+
+  await sendEmail({ to: email, subject: `Order confirmed — ${orderNumber}`, html });
+}
+
+const STATUS_COPY: Record<string, string> = {
+  confirmed: "Your order has been confirmed and is being prepared.",
+  shipped: "Your order is on its way.",
+  delivered: "Your order has been delivered. Thanks for shopping with us!",
+  cancelled: "Your order has been cancelled.",
+};
+
+/** Sent from updateOrderStatus (src/app/admin/orders/actions.ts) on every status change except the initial "pending" (which the order-confirmation email already covers). */
+export async function sendOrderStatusEmail({
+  email,
+  orderNumber,
+  status,
+}: {
+  email: string;
+  orderNumber: string;
+  status: string;
+}): Promise<void> {
+  const message = STATUS_COPY[status] ?? `Your order status is now: ${status}.`;
+
+  const html = `
+    <div style="font-family: -apple-system, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px;">
+      <h1 style="font-size: 20px; font-weight: 600; color: #171717; margin: 0 0 4px; text-transform: capitalize;">Order ${status}</h1>
+      <p style="font-size: 13px; color: #a3a3a3; font-family: monospace; margin: 0 0 16px;">${orderNumber}</p>
+      <p style="font-size: 14px; color: #404040; line-height: 1.5; margin: 0;">${message}</p>
+    </div>
+  `;
+
+  await sendEmail({ to: email, subject: `Order ${status} — ${orderNumber}`, html });
+}

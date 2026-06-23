@@ -9,6 +9,7 @@ import { orders, orderItems } from "@/db/schema/orders";
 import { placeOrderSchema } from "@/lib/validations/checkout";
 import { generateOrderNumber } from "@/lib/order-number";
 import { DELIVERY_CHARGE } from "@/lib/constants";
+import { sendOrderConfirmationEmail } from "@/lib/email";
 
 export type PlaceOrderResult =
   | { success: true; orderNumber: string }
@@ -88,6 +89,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
           deliveryCharge: String(DELIVERY_CHARGE),
           total: String(total),
           paymentMethod: "cod",
+          paymentStatus: "pending",
           status: "pending",
           customerName: parsed.data.fullName,
           customerPhone: parsed.data.phone,
@@ -124,6 +126,30 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
     }
     console.error("placeOrder failed:", err);
     return { success: false, error: "Something went wrong placing your order. Please try again." };
+  }
+
+  // Email is a nice-to-have layered on top of an order that has already
+  // committed successfully — never let a failure here look like a failed
+  // checkout to the customer.
+  try {
+    await sendOrderConfirmationEmail({
+      email: session.user.email,
+      orderNumber,
+      items: lineItems.map((line) => ({
+        productName: line.variant.product.name,
+        color: line.variant.color,
+        size: line.variant.size,
+        quantity: line.quantity,
+        subtotal: String(line.lineSubtotal),
+      })),
+      subtotal: String(subtotal),
+      deliveryCharge: String(DELIVERY_CHARGE),
+      total: String(total),
+      address: parsed.data.address,
+      city: parsed.data.city,
+    });
+  } catch (err) {
+    console.error("sendOrderConfirmationEmail failed:", err);
   }
 
   return { success: true, orderNumber };

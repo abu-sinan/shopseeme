@@ -85,6 +85,30 @@ export default async function AdminOrderDetailPage({
             <span>Total</span>
             <span>{formatCurrency(Number(order.total))}</span>
           </div>
+          <div className="flex justify-between border-t border-neutral-100 pt-3 text-sm">
+            <span className="text-neutral-500">Payment</span>
+            <div className="text-right">
+              <span className="capitalize text-neutral-700">
+                {order.paymentMethod === "sslcommerz" ? "Card / Mobile banking" : "Cash on delivery"}
+              </span>
+              {order.paymentMethod === "sslcommerz" && (
+                <p className={`mt-0.5 text-xs font-medium capitalize ${
+                  order.paymentStatus === "paid"
+                    ? "text-green-700"
+                    : order.paymentStatus === "failed"
+                      ? "text-red-600"
+                      : "text-amber-600"
+                }`}>
+                  {order.paymentStatus}
+                  {order.sslValId && (
+                    <span className="ml-2 font-mono font-normal text-neutral-400">
+                      {order.sslValId}
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
+import { authClient } from "@/lib/auth-client";
 
 type NavCategory = { id: string; name: string; slug: string };
 
@@ -25,6 +26,8 @@ export function Navbar({ categories }: { categories: NavCategory[] }) {
   // re-renders when the cart's item count actually changes, not on every
   // unrelated cart mutation.
   const totalItems = useCartStore((state) => state.totalItems());
+
+  const { data: session } = authClient.useSession();
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -114,7 +117,16 @@ export function Navbar({ categories }: { categories: NavCategory[] }) {
           >
             <Search className="h-5 w-5" />
           </button>
-          <Link href="/login" className="p-2 text-neutral-700 hover:text-neutral-900" aria-label="Account">
+          <Link
+            href={session ? "/account" : "/login"}
+            className="flex items-center gap-1.5 p-2 text-neutral-700 hover:text-neutral-900"
+            aria-label="Account"
+          >
+            {session && (
+              <span className="hidden text-sm font-medium lg:inline">
+                {session.user.name.split(" ")[0]}
+              </span>
+            )}
             <User className="h-5 w-5" />
           </Link>
           <Link

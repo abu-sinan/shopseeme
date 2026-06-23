@@ -9,6 +9,7 @@ import { productVariants } from "@/db/schema/catalog";
 import { requireAdmin } from "@/lib/require-admin";
 import { ORDER_STATUSES } from "@/lib/order-status";
 import { broadcastUpdate } from "@/lib/realtime";
+import { sendOrderStatusEmail } from "@/lib/email";
 
 export type ActionResult = { success: true } | { success: false; error: string };
 
@@ -24,7 +25,7 @@ export async function updateOrderStatus(orderId: string, status: unknown): Promi
 
   const order = await db.query.orders.findFirst({
     where: eq(orders.id, orderId),
-    with: { items: true },
+    with: { items: true, customer: true },
   });
   if (!order) {
     return { success: false, error: "Order not found" };
@@ -71,14 +72,24 @@ export async function updateOrderStatus(orderId: string, status: unknown): Promi
   // order status, so they need to revalidate too.
   revalidatePath("/admin");
 
-  // Realtime is a nice-to-have layered on top of the (already-committed)
-  // status change above — broadcastUpdate() swallows its own errors, so
-  // this can never turn a successful status change into a failed action.
+  // Realtime and email are both nice-to-haves layered on top of the
+  // (already-committed) status change above — neither can turn a
+  // successful status change into a failed action.
   try {
     await broadcastUpdate(`order-${orderId}`, "status_changed");
     await broadcastUpdate("admin-orders", "order_updated");
   } catch (err) {
     console.error("Realtime broadcast failed:", err);
+  }
+
+  try {
+    await sendOrderStatusEmail({
+      email: order.customer.email,
+      orderNumber: order.orderNumber,
+      status: parsed.data,
+    });
+  } catch (err) {
+    console.error("sendOrderStatusEmail failed:", err);
   }
 
   return { success: true };

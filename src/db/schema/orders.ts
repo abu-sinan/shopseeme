@@ -11,7 +11,7 @@ import {
   check,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { orderStatusEnum, paymentMethodEnum } from "./enums";
+import { orderStatusEnum, paymentMethodEnum, paymentStatusEnum } from "./enums";
 import { user } from "./auth";
 import { productVariants } from "./catalog";
 
@@ -31,6 +31,15 @@ export const orders = pgTable(
       .default("0"),
     total: numeric("total", { precision: 10, scale: 2 }).notNull(),
     paymentMethod: paymentMethodEnum("payment_method").notNull().default("cod"),
+    // Only meaningful for sslcommerz orders — cod doesn't track digital
+    // payment status (cash isn't collected until delivery). Defaults to
+    // "pending" for both, but cod orders simply never transition it.
+    paymentStatus: paymentStatusEnum("payment_status").notNull().default("pending"),
+    // SSLCommerz's val_id, populated once IPN validation confirms a
+    // successful payment — the authoritative record that this specific
+    // transaction was checked against SSLCommerz's own validation API,
+    // not just trusted from a browser redirect.
+    sslValId: varchar("ssl_val_id", { length: 100 }),
     status: orderStatusEnum("status").notNull().default("pending"),
     customerName: varchar("customer_name", { length: 150 }).notNull(),
     customerPhone: varchar("customer_phone", { length: 20 }).notNull(),

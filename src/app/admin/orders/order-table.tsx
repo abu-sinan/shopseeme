@@ -48,6 +48,27 @@ export function OrderTable({ data }: { data: Order[] }) {
       ),
     },
     {
+      id: "payment",
+      header: "Payment",
+      cell: ({ row }) => {
+        const method = row.original.paymentMethod;
+        const status = row.original.paymentStatus;
+        if (method === "cod") {
+          return <span className="text-xs text-neutral-500">COD</span>;
+        }
+        const styles: Record<string, string> = {
+          paid: "text-green-700",
+          failed: "text-red-600",
+          pending: "text-amber-600",
+        };
+        return (
+          <span className={`text-xs font-medium capitalize ${styles[status] ?? ""}`}>
+            {status}
+          </span>
+        );
+      },
+    },
+    {
       id: "total",
       header: "Total",
       cell: ({ row }) => formatCurrency(Number(row.original.total)),

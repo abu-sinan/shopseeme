@@ -1,5 +1,6 @@
 CREATE TYPE "public"."order_status" AS ENUM('pending', 'confirmed', 'shipped', 'delivered', 'cancelled');--> statement-breakpoint
-CREATE TYPE "public"."payment_method" AS ENUM('cod');--> statement-breakpoint
+CREATE TYPE "public"."payment_method" AS ENUM('cod', 'sslcommerz');--> statement-breakpoint
+CREATE TYPE "public"."payment_status" AS ENUM('pending', 'paid', 'failed');--> statement-breakpoint
 CREATE TYPE "public"."product_status" AS ENUM('draft', 'published', 'archived');--> statement-breakpoint
 CREATE TYPE "public"."user_role" AS ENUM('admin', 'customer');--> statement-breakpoint
 CREATE TABLE "account" (
@@ -139,6 +140,8 @@ CREATE TABLE "orders" (
 	"delivery_charge" numeric(10, 2) DEFAULT '0' NOT NULL,
 	"total" numeric(10, 2) NOT NULL,
 	"payment_method" "payment_method" DEFAULT 'cod' NOT NULL,
+	"payment_status" "payment_status" DEFAULT 'pending' NOT NULL,
+	"ssl_val_id" varchar(100),
 	"status" "order_status" DEFAULT 'pending' NOT NULL,
 	"customer_name" varchar(150) NOT NULL,
 	"customer_phone" varchar(20) NOT NULL,

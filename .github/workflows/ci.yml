@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Run tests
+        run: npm run test:run
+
+      - name: Build
+        run: npm run build
+        env:
+          # CI-only placeholder values — never real credentials. The build
+          # never actually connects to a database or external service;
+          # these only need to be non-empty, syntactically plausible
+          # strings to satisfy the startup checks in src/db/index.ts,
+          # src/lib/supabase/*.ts, and src/lib/email.ts (each throws if
+          # its required env var is missing — by design, so a
+          # misconfigured *real* deploy fails loudly instead of silently
+          # at runtime). Real secrets live only in Vercel's environment
+          # variables, never here.
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+          NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key
+          RESEND_API_KEY: ci-placeholder-resend-key
+          RESEND_FROM_EMAIL: "ShopSeeMe <onboarding@resend.dev>"
+          SSLCOMMERZ_STORE_ID: ci-placeholder-store-id
+          SSLCOMMERZ_STORE_PASSWORD: ci-placeholder-store-password
+          SSLCOMMERZ_IS_LIVE: "false"
+          NEXT_PUBLIC_SSL_ENABLED: "false"
+          BETTER_AUTH_SECRET: ci-placeholder-secret-at-least-32-characters-long
+          BETTER_AUTH_URL: http://localhost:3000
+          NEXT_PUBLIC_APP_URL: http://localhost:3000

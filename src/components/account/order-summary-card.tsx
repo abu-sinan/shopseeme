@@ -13,21 +13,41 @@ const STATUS_STYLES: Record<string, string> = {
   cancelled: "bg-red-100 text-red-700",
 };
 
+const PAYMENT_STATUS_STYLES: Record<string, string> = {
+  pending: "bg-neutral-100 text-neutral-600",
+  paid: "bg-green-100 text-green-700",
+  failed: "bg-red-100 text-red-700",
+};
+
 export function OrderSummaryCard({ order }: { order: Order }) {
   return (
     <div className="rounded-lg border border-neutral-200 p-6">
-      <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
+      <div className="flex items-start justify-between border-b border-neutral-200 pb-4">
         <div>
           <p className="text-xs text-neutral-500">Order number</p>
           <p className="font-mono text-sm font-medium text-neutral-900">{order.orderNumber}</p>
+          <p className="mt-1 text-xs capitalize text-neutral-400">
+            {order.paymentMethod === "sslcommerz" ? "Card / Mobile banking" : "Cash on delivery"}
+          </p>
         </div>
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
-            STATUS_STYLES[order.status] ?? "bg-neutral-100 text-neutral-700"
-          }`}
-        >
-          {order.status}
-        </span>
+        <div className="flex flex-col items-end gap-1.5">
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
+              STATUS_STYLES[order.status] ?? "bg-neutral-100 text-neutral-700"
+            }`}
+          >
+            {order.status}
+          </span>
+          {order.paymentMethod === "sslcommerz" && (
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
+                PAYMENT_STATUS_STYLES[order.paymentStatus] ?? "bg-neutral-100 text-neutral-600"
+              }`}
+            >
+              Payment: {order.paymentStatus}
+            </span>
+          )}
+        </div>
       </div>
 
       <ul className="divide-y divide-neutral-100">

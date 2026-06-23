@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { checkoutSchema, type CheckoutInput } from "@/lib/validations/checkout";
 import { placeOrder } from "@/lib/actions/orders";
+import { initiateSSLCommerzOrder } from "@/lib/actions/sslcommerz-payment";
 import { useCartStore } from "@/store/cart-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatCurrency } from "@/lib/utils";
 import { DELIVERY_CHARGE } from "@/lib/constants";
+
+const SSL_ENABLED = process.env.NEXT_PUBLIC_SSL_ENABLED === "true";
 
 export function CheckoutForm({ defaultName }: { defaultName: string }) {
   const router = useRouter();
@@ -34,24 +37,47 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<CheckoutInput>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { fullName: defaultName, phone: "", address: "", city: "", note: "" },
+    defaultValues: {
+      fullName: defaultName,
+      phone: "",
+      address: "",
+      city: "",
+      note: "",
+      paymentMethod: "cod",
+    },
   });
+
+  const paymentMethod = watch("paymentMethod");
 
   function onSubmit(data: CheckoutInput) {
     startTransition(async () => {
-      const result = await placeOrder({
-        ...data,
-        items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
-      });
+      const cartItems = items.map((item) => ({
+        variantId: item.variantId,
+        quantity: item.quantity,
+      }));
 
-      if (result.success) {
-        clearCart();
-        router.push(`/order-confirmation/${result.orderNumber}`);
+      if (data.paymentMethod === "sslcommerz") {
+        const result = await initiateSSLCommerzOrder({ ...data, items: cartItems });
+        if (result.success) {
+          clearCart();
+          // Redirect to SSLCommerz gateway
+          window.location.href = result.gatewayUrl;
+        } else {
+          toast.error(result.error);
+        }
       } else {
-        toast.error(result.error);
+        const result = await placeOrder({ ...data, items: cartItems });
+        if (result.success) {
+          clearCart();
+          router.push(`/order-confirmation/${result.orderNumber}`);
+        } else {
+          toast.error(result.error);
+        }
       }
     });
   }
@@ -94,12 +120,55 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
           <Textarea id="note" rows={2} {...register("note")} placeholder="Landmark, preferred time, etc." />
         </div>
 
+        <div className="space-y-3">
+          <Label>Payment method</Label>
+          <div className="space-y-2">
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 p-3 hover:bg-neutral-50 has-[:checked]:border-neutral-900">
+              <input
+                type="radio"
+                value="cod"
+                {...register("paymentMethod")}
+                className="h-4 w-4 accent-neutral-900"
+              />
+              <div>
+                <p className="text-sm font-medium text-neutral-900">Cash on delivery</p>
+                <p className="text-xs text-neutral-500">Pay when your order arrives.</p>
+              </div>
+            </label>
+
+            {SSL_ENABLED && (
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 p-3 hover:bg-neutral-50 has-[:checked]:border-neutral-900">
+                <input
+                  type="radio"
+                  value="sslcommerz"
+                  {...register("paymentMethod")}
+                  className="h-4 w-4 accent-neutral-900"
+                />
+                <div>
+                  <p className="text-sm font-medium text-neutral-900">Card / Mobile banking</p>
+                  <p className="text-xs text-neutral-500">
+                    Visa, Mastercard, bKash, Nagad and more via SSLCommerz.
+                  </p>
+                </div>
+              </label>
+            )}
+          </div>
+        </div>
+
         <Button type="submit" className="w-full" disabled={isPending}>
-          {isPending ? "Placing order..." : `Place order — ${formatCurrency(total)}`}
+          {isPending
+            ? paymentMethod === "sslcommerz"
+              ? "Redirecting to payment..."
+              : "Placing order..."
+            : paymentMethod === "sslcommerz"
+              ? `Pay ${formatCurrency(total)}`
+              : `Place order — ${formatCurrency(total)}`}
         </Button>
-        <p className="text-center text-xs text-neutral-400">
-          Cash on delivery. You&apos;ll pay when your order arrives.
-        </p>
+        {paymentMethod === "cod" && (
+          <p className="text-center text-xs text-neutral-400">
+            Cash on delivery. You&apos;ll pay when your order arrives.
+          </p>
+        )}
       </form>
 
       <div className="h-fit space-y-4 rounded-lg border border-neutral-200 p-6">

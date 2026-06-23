@@ -1,5 +1,5 @@
 {
-  "id": "3d0d5d7a-b285-450c-a72f-0cacd7f6dc2c",
+  "id": "9f4ad7e7-72f2-4e9a-b726-7df2b2b18e75",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1327,6 +1327,20 @@
           "notNull": true,
           "default": "'cod'"
         },
+        "payment_status": {
+          "name": "payment_status",
+          "type": "payment_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "ssl_val_id": {
+          "name": "ssl_val_id",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "order_status",
@@ -1529,7 +1543,17 @@
       "name": "payment_method",
       "schema": "public",
       "values": [
-        "cod"
+        "cod",
+        "sslcommerz"
+      ]
+    },
+    "public.payment_status": {
+      "name": "payment_status",
+      "schema": "public",
+      "values": [
+        "pending",
+        "paid",
+        "failed"
       ]
     },
     "public.product_status": {
