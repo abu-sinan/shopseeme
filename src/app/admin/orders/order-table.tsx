@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { Eye } from "lucide-react";
 import {
@@ -27,8 +28,28 @@ import type { orders as ordersTable } from "@/db/schema/orders";
 
 type Order = typeof ordersTable.$inferSelect;
 
-export function OrderTable({ data }: { data: Order[] }) {
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+export function OrderTable({
+  data,
+  initialStatus = "all",
+}: {
+  data: Order[];
+  initialStatus?: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
+
+  // Keep local state in sync if the URL param changes (e.g. back button)
+  useEffect(() => {
+    setStatusFilter(initialStatus);
+  }, [initialStatus]);
+
+  function handleStatusChange(value: string) {
+    setStatusFilter(value);
+    const params = new URLSearchParams();
+    if (value !== "all") params.set("status", value);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
 
   const filtered = useMemo(
     () => (statusFilter === "all" ? data : data.filter((o) => o.status === statusFilter)),
@@ -36,7 +57,13 @@ export function OrderTable({ data }: { data: Order[] }) {
   );
 
   const columns: ColumnDef<Order>[] = [
-    { accessorKey: "orderNumber", header: "Order" },
+    {
+      accessorKey: "orderNumber",
+      header: "Order",
+      cell: ({ row }) => (
+        <span className="font-mono text-xs text-neutral-700">{row.original.orderNumber}</span>
+      ),
+    },
     { accessorKey: "customerName", header: "Customer" },
     {
       id: "status",
@@ -51,19 +78,16 @@ export function OrderTable({ data }: { data: Order[] }) {
       id: "payment",
       header: "Payment",
       cell: ({ row }) => {
-        const method = row.original.paymentMethod;
-        const status = row.original.paymentStatus;
-        if (method === "cod") {
-          return <span className="text-xs text-neutral-500">COD</span>;
-        }
-        const styles: Record<string, string> = {
+        const { paymentMethod, paymentStatus } = row.original;
+        if (paymentMethod === "cod") return <span className="text-xs text-neutral-400">COD</span>;
+        const colours: Record<string, string> = {
           paid: "text-green-700",
           failed: "text-red-600",
           pending: "text-amber-600",
         };
         return (
-          <span className={`text-xs font-medium capitalize ${styles[status] ?? ""}`}>
-            {status}
+          <span className={`text-xs font-medium capitalize ${colours[paymentStatus] ?? ""}`}>
+            {paymentStatus}
           </span>
         );
       },
@@ -102,29 +126,32 @@ export function OrderTable({ data }: { data: Order[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-neutral-500">
+          {filtered.length} {filtered.length === 1 ? "order" : "orders"}
+        </p>
+        <Select value={statusFilter} onValueChange={handleStatusChange}>
           <SelectTrigger className="w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
-            {ORDER_STATUSES.map((status) => (
-              <SelectItem key={status} value={status} className="capitalize">
-                {status}
+            {ORDER_STATUSES.map((s) => (
+              <SelectItem key={s} value={s} className="capitalize">
+                {s}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
 
-      <div className="rounded-md border border-neutral-200">
+      <div className="overflow-x-auto rounded-md border border-neutral-200">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((hg) => (
               <TableRow key={hg.id}>
                 {hg.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead key={header.id} className="whitespace-nowrap">
                     {flexRender(header.column.columnDef.header, header.getContext())}
                   </TableHead>
                 ))}
@@ -136,7 +163,7 @@ export function OrderTable({ data }: { data: Order[] }) {
               table.getRowModel().rows.map((row) => (
                 <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className="whitespace-nowrap">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}

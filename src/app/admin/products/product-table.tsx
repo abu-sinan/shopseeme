@@ -138,13 +138,13 @@ export function ProductTable({ data }: { data: ProductRow[] }) {
         </Button>
       </div>
 
-      <div className="rounded-md border border-neutral-200">
+      <div className="overflow-x-auto rounded-md border border-neutral-200">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((hg) => (
               <TableRow key={hg.id}>
                 {hg.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead key={header.id} className="whitespace-nowrap">
                     {flexRender(header.column.columnDef.header, header.getContext())}
                   </TableHead>
                 ))}
@@ -156,7 +156,7 @@ export function ProductTable({ data }: { data: ProductRow[] }) {
               table.getRowModel().rows.map((row) => (
                 <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className="whitespace-nowrap">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}

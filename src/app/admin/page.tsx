@@ -11,10 +11,7 @@ import { formatCurrency } from "@/lib/utils";
 async function getDashboardStats() {
   const [[revenueRow], [orderCountRow], [pendingCountRow], [customerCountRow], [productCountRow]] =
     await Promise.all([
-      db
-        .select({ total: sum(orders.total) })
-        .from(orders)
-        .where(ne(orders.status, "cancelled")),
+      db.select({ total: sum(orders.total) }).from(orders).where(ne(orders.status, "cancelled")),
       db.select({ value: count() }).from(orders),
       db.select({ value: count() }).from(orders).where(eq(orders.status, "pending")),
       db.select({ value: count() }).from(user).where(eq(user.role, "customer")),
@@ -43,12 +40,37 @@ export default async function AdminDashboardPage() {
         <RealtimeOrdersListener />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <StatCard label="Total Revenue" value={formatCurrency(stats.revenue)} icon={DollarSign} />
-        <StatCard label="Total Orders" value={stats.totalOrders} icon={ShoppingBag} />
-        <StatCard label="Pending Orders" value={stats.pendingOrders} icon={Clock} />
-        <StatCard label="Customers" value={stats.customers} icon={Users} />
-        <StatCard label="Products" value={stats.products} icon={Shirt} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {/* Revenue is not linkable — there's no dedicated revenue drill-down page */}
+        <StatCard
+          label="Total Revenue"
+          value={formatCurrency(stats.revenue)}
+          icon={DollarSign}
+        />
+        <StatCard
+          label="Total Orders"
+          value={stats.totalOrders}
+          icon={ShoppingBag}
+          href="/admin/orders"
+        />
+        <StatCard
+          label="Pending Orders"
+          value={stats.pendingOrders}
+          icon={Clock}
+          href="/admin/orders?status=pending"
+        />
+        <StatCard
+          label="Customers"
+          value={stats.customers}
+          icon={Users}
+          href="/admin/customers"
+        />
+        <StatCard
+          label="Products"
+          value={stats.products}
+          icon={Shirt}
+          href="/admin/products"
+        />
       </div>
     </div>
   );

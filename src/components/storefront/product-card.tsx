@@ -25,22 +25,22 @@ export function ProductCard({ slug, name, image, variants }: ProductCardProps) {
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+          <div className="flex h-full items-center justify-center text-xs text-neutral-400">
             No image
           </div>
         )}
         {display?.hasSale && (
-          <span className="absolute left-3 top-3 rounded-full bg-red-600 px-2.5 py-1 text-xs font-medium text-white">
+          <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-medium text-white sm:px-2.5 sm:py-1 sm:text-xs">
             Sale
           </span>
         )}
       </div>
-      <div className="mt-3 space-y-1">
-        <h3 className="text-sm font-medium text-neutral-900">{name}</h3>
+      <div className="mt-2 space-y-0.5 sm:mt-3 sm:space-y-1">
+        <h3 className="text-xs font-medium leading-snug text-neutral-900 sm:text-sm">{name}</h3>
         {display && (
-          <p className="text-sm">
+          <p className="text-xs sm:text-sm">
             {display.hasSale && (
-              <span className="mr-2 text-neutral-400 line-through">
+              <span className="mr-1.5 text-neutral-400 line-through">
                 {formatCurrency(display.originalMin)}
               </span>
             )}

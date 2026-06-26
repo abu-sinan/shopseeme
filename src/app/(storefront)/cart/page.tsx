@@ -42,10 +42,10 @@ export default function CartPage() {
   const total = subtotal + DELIVERY_CHARGE;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Your cart</h1>
 
-      <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_320px]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px]">
         <div>
           <AnimatePresence initial={false}>
             {items.map((item) => (

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { X } from "lucide-react";
+import { Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -27,12 +27,12 @@ export function PlpFilters({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const selectedSubcategory = searchParams.get("subcategory");
   const selectedSizes = searchParams.get("size")?.split(",").filter(Boolean) ?? [];
   const selectedColors = searchParams.get("color")?.split(",").filter(Boolean) ?? [];
   const sort = searchParams.get("sort") ?? "newest";
-
   const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") ?? "");
   const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") ?? "");
 
@@ -40,11 +40,8 @@ export function PlpFilters({
     (updates: Record<string, string | null>) => {
       const params = new URLSearchParams(searchParams.toString());
       for (const [key, value] of Object.entries(updates)) {
-        if (value === null || value === "") {
-          params.delete(key);
-        } else {
-          params.set(key, value);
-        }
+        if (value === null || value === "") params.delete(key);
+        else params.set(key, value);
       }
       router.push(`${pathname}?${params.toString()}`, { scroll: false });
     },
@@ -60,8 +57,14 @@ export function PlpFilters({
     pushParams({ minPrice: minPrice || null, maxPrice: maxPrice || null });
   }
 
-  const hasActiveFilters =
-    selectedSubcategory || selectedSizes.length || selectedColors.length || minPrice || maxPrice;
+  const activeFilterCount = [
+    selectedSubcategory ? 1 : 0,
+    selectedSizes.length,
+    selectedColors.length,
+    minPrice || maxPrice ? 1 : 0,
+  ].reduce((a, b) => a + b, 0);
+
+  const hasActiveFilters = activeFilterCount > 0;
 
   function clearAll() {
     setMinPrice("");
@@ -69,14 +72,16 @@ export function PlpFilters({
     router.push(pathname, { scroll: false });
   }
 
-  return (
-    <aside className="space-y-8">
-      <div>
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-neutral-900">Sort by</span>
-        </div>
-        <Select value={sort} onValueChange={(value) => pushParams({ sort: value === "newest" ? null : value })}>
-          <SelectTrigger className="mt-2">
+  const filterContent = (
+    <div className="space-y-6">
+      {/* Sort */}
+      <div className="space-y-2">
+        <span className="text-sm font-medium text-neutral-900">Sort by</span>
+        <Select
+          value={sort}
+          onValueChange={(value) => pushParams({ sort: value === "newest" ? null : value })}
+        >
+          <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -87,10 +92,11 @@ export function PlpFilters({
         </Select>
       </div>
 
+      {/* Subcategory */}
       {subcategories.length > 0 && (
-        <div>
+        <div className="space-y-2">
           <span className="text-sm font-medium text-neutral-900">Subcategory</span>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {subcategories.map((sub) => (
               <button
                 key={sub.id}
@@ -112,10 +118,11 @@ export function PlpFilters({
         </div>
       )}
 
+      {/* Size */}
       {availableSizes.length > 0 && (
-        <div>
+        <div className="space-y-2">
           <span className="text-sm font-medium text-neutral-900">Size</span>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {availableSizes.map((size) => (
               <button
                 key={size}
@@ -135,10 +142,11 @@ export function PlpFilters({
         </div>
       )}
 
+      {/* Color */}
       {availableColors.length > 0 && (
-        <div>
+        <div className="space-y-2">
           <span className="text-sm font-medium text-neutral-900">Color</span>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {availableColors.map((color) => (
               <button
                 key={color}
@@ -158,9 +166,10 @@ export function PlpFilters({
         </div>
       )}
 
-      <div>
-        <span className="text-sm font-medium text-neutral-900">Price</span>
-        <div className="mt-2 flex items-center gap-2">
+      {/* Price */}
+      <div className="space-y-2">
+        <span className="text-sm font-medium text-neutral-900">Price (৳)</span>
+        <div className="flex items-center gap-2">
           <input
             type="number"
             min={0}
@@ -188,9 +197,40 @@ export function PlpFilters({
       {hasActiveFilters && (
         <Button type="button" variant="outline" size="sm" onClick={clearAll} className="w-full">
           <X className="mr-2 h-3.5 w-3.5" />
-          Clear filters
+          Clear {activeFilterCount} filter{activeFilterCount > 1 ? "s" : ""}
         </Button>
       )}
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* ── Mobile toggle button ── */}
+      <div className="lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileOpen((v) => !v)}
+          className="flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+        >
+          <Filter className="h-4 w-4" />
+          Filters
+          {activeFilterCount > 0 && (
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-900 text-[10px] text-white">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+
+        {/* Inline panel — expands below the button on mobile */}
+        {mobileOpen && (
+          <div className="mt-4 rounded-lg border border-neutral-200 bg-white p-4">
+            {filterContent}
+          </div>
+        )}
+      </div>
+
+      {/* ── Desktop sidebar ── */}
+      <aside className="hidden lg:block">{filterContent}</aside>
+    </>
   );
 }

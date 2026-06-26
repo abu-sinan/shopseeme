@@ -16,7 +16,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatCurrency } from "@/lib/utils";
 import { DELIVERY_CHARGE } from "@/lib/constants";
 
-const SSL_ENABLED = process.env.NEXT_PUBLIC_SSL_ENABLED === "true";
+// Show SSLCommerz unless explicitly disabled with NEXT_PUBLIC_SSL_ENABLED=false.
+// Default is ON so the option appears without needing to set the env var.
+const SSL_ENABLED = process.env.NEXT_PUBLIC_SSL_ENABLED !== "false";
 
 export function CheckoutForm({ defaultName }: { defaultName: string }) {
   const router = useRouter();

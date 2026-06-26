@@ -4,7 +4,13 @@ import { orders } from "@/db/schema/orders";
 import { OrderTable } from "./order-table";
 import { RealtimeOrdersListener } from "@/components/realtime/realtime-orders-listener";
 
-export default async function AdminOrdersPage() {
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
+  const { status } = await searchParams;
+
   const rows = await db.query.orders.findMany({
     orderBy: [desc(orders.createdAt)],
   });
@@ -18,7 +24,7 @@ export default async function AdminOrdersPage() {
         </div>
         <RealtimeOrdersListener />
       </div>
-      <OrderTable data={rows} />
+      <OrderTable data={rows} initialStatus={status ?? "all"} />
     </div>
   );
 }

@@ -128,16 +128,20 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
         {filtered.length} {filtered.length === 1 ? "product" : "products"}
       </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr]">
+      {/* Mobile: filter toggle sits inline, then products below */}
+      {/* Desktop: two-column sidebar + grid */}
+      <div className="mt-6 lg:grid lg:grid-cols-[240px_1fr] lg:gap-8">
         <PlpFilters
           subcategories={subcategoryRows}
           availableSizes={availableSizes}
           availableColors={availableColors}
         />
-        <ProductGrid
-          products={filtered.map(toGridProduct)}
-          emptyMessage="No products match these filters."
-        />
+        <div className="mt-4 lg:mt-0">
+          <ProductGrid
+            products={filtered.map(toGridProduct)}
+            emptyMessage="No products match these filters."
+          />
+        </div>
       </div>
     </div>
   );
